@@ -18,7 +18,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import com.caverock.androidsvg.SVG
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -142,6 +141,7 @@ class PlayerActivity : AppCompatActivity() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         setContentView(R.layout.activity_player)
         applyFullscreenSystemUi()
+        findViewById<View>(android.R.id.content).post { applyResponsivePlayerLayout() }
         texturePlayerView = findViewById(R.id.playerView)
         surfacePlayerView = findViewById(R.id.playerViewSurface)
         // Keep TextureView as the primary renderer, matching the older
@@ -1031,6 +1031,78 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Re-measure the player chrome from the actual available window size.
+     * All values below are design baselines for a 900x400dp landscape canvas;
+     * the scale is recalculated after rotation, split-screen, density and window changes.
+     */
+    private fun applyResponsivePlayerLayout() {
+        val root = findViewById<View>(android.R.id.content) as? ViewGroup ?: return
+        val content = root.getChildAt(0) ?: return
+        val widthPx = content.width.takeIf { it > 0 } ?: root.width
+        val heightPx = content.height.takeIf { it > 0 } ?: root.height
+        if (widthPx <= 0 || heightPx <= 0) {
+            content.post { applyResponsivePlayerLayout() }
+            return
+        }
+        val density = resources.displayMetrics.density.coerceAtLeast(0.1f)
+        val widthDp = widthPx / density
+        val heightDp = heightPx / density
+        val scale = minOf(widthDp / 900f, heightDp / 400f).coerceIn(0.72f, 1.32f)
+        fun px(dp: Float) = (dp * scale * density).toInt().coerceAtLeast(1)
+        fun resize(view: View?, width: Float? = null, height: Float? = null) {
+            if (view == null) return
+            view.layoutParams = view.layoutParams.apply {
+                if (width != null) this.width = px(width)
+                if (height != null) this.height = px(height)
+            }
+        }
+        fun text(view: TextView?, sizeSp: Float) {
+            view?.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp * scale)
+        }
+        val top = findViewById<LinearLayout>(R.id.topBar)
+        resize(top, height = 58f)
+        top?.setPadding(px(18f), 0, px(18f), 0)
+        resize(findViewById(R.id.playerBackButton), 38f, 46f)
+        resize(channelLogo, 38f, 38f)
+        title.maxWidth = (widthDp * 0.30f * density).toInt().coerceAtLeast(px(100f))
+        text(title, 19f)
+        listOf(R.id.lockButton to 42f, R.id.fullscreenButton to 44f,
+            R.id.pictureInPictureButton to 44f, R.id.qualityButton to 48f).forEach { (id, w) ->
+            resize(findViewById(id), w, 46f)
+            text(findViewById(id), if (id == R.id.qualityButton) 16f else 22f)
+        }
+        resize(findViewById(R.id.centerControls), height = 94f)
+        resize(findViewById(R.id.previousChannelButton), 64f, 64f)
+        resize(playPause, 86f, 86f)
+        resize(findViewById(R.id.nextChannelButton), 64f, 64f)
+        text(findViewById(R.id.previousChannelButton), 25f)
+        text(playPause, 54f)
+        text(findViewById(R.id.nextChannelButton), 25f)
+        val bottom = findViewById<LinearLayout>(R.id.bottomPanel)
+        bottom?.setPadding(px(26f), px(8f), px(26f), px(14f))
+        text(findViewById(R.id.liveBadge), 12f)
+        text(status, 11f)
+        listOf(R.id.subtitleButton, R.id.zoomButton, R.id.channelListButton,
+            R.id.retryButton, R.id.imageSettingsButton, R.id.serverButton).forEach { id ->
+            val button = findViewById<Button>(id)
+            resize(button, height = 44f)
+            text(button, 15f)
+            (button.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                it.marginEnd = px(22f)
+                button.layoutParams = it
+            }
+        }
+        resize(findViewById(R.id.playerTopScrim), height = 112f)
+        resize(findViewById(R.id.playerBottomScrim), height = 156f)
+        val panel = findViewById<View>(R.id.channelPanel)
+        (panel.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+            it.bottomMargin = px(112f)
+            panel.layoutParams = it
+        }
+        content.requestLayout()
+    }
+
     private fun applyDisplayMode() {
         // Keep the PlayerView and its content frame free of a manually imposed
         // source aspect ratio. Media3 applies the video ratio itself; forcing
@@ -1122,6 +1194,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        findViewById<View>(android.R.id.content).post { applyResponsivePlayerLayout() }
         playerView.post {
             player?.let { active -> if (playerView.player !== active) playerView.player = active }
             applyDisplayMode()
