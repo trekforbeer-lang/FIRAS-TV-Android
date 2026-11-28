@@ -688,10 +688,23 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    // Find Media3's TextureView without depending on its internal resource IDs,
+    // which are not exposed by every Media3 UI artifact/version.
+    private fun findVideoTextureView(root: View): TextureView? {
+        if (root is TextureView) return root
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) {
+                val found = findVideoTextureView(root.getChildAt(index))
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
     // YouTube-style pinch zoom: scale video content inside the PlayerView viewport.
     private fun applyTexturePinchZoom() {
         if (!::texturePlayerView.isInitialized) return
-        val texture = texturePlayerView.findViewById<TextureView>(androidx.media3.ui.R.id.exo_texture_view) ?: return
+        val texture = findVideoTextureView(texturePlayerView) ?: return
         texture.post {
             val width = texture.width.toFloat()
             val height = texture.height.toFloat()
@@ -706,7 +719,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun resetTexturePinchZoom() {
         pinchZoomScale = 1f
         if (::texturePlayerView.isInitialized) {
-            texturePlayerView.findViewById<TextureView>(androidx.media3.ui.R.id.exo_texture_view)?.setTransform(Matrix())
+            findVideoTextureView(texturePlayerView)?.setTransform(Matrix())
         }
     }
 
