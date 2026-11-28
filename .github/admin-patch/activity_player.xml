@@ -57,9 +57,15 @@
   <Button android:id="@+id/previousChannelButton" android:layout_width="52dp" android:layout_height="52dp"
    android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
    android:background="@drawable/rahmani_player_chip" android:elevation="4dp" android:text="|◀" android:textColor="#FFFFFFFF" android:textSize="24sp"/>
-  <Button android:id="@+id/playPauseButton" android:layout_width="76dp" android:layout_height="76dp"
+  <Button android:id="@+id/rewind10Button" android:layout_width="48dp" android:layout_height="48dp"
    android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
-   android:background="@drawable/rahmani_player_primary" android:elevation="8dp" android:text="▶" android:textColor="#FFFFFFFF" android:textSize="50sp"/>
+   android:background="@drawable/rahmani_player_chip" android:elevation="4dp" android:text="↶10" android:textColor="#FFFFFFFF" android:textSize="15sp"/>
+  <Button android:id="@+id/playPauseButton" android:layout_width="70dp" android:layout_height="70dp"
+   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
+   android:background="@drawable/rahmani_player_primary" android:elevation="8dp" android:text="▶" android:textColor="#FFFFFFFF" android:textSize="44sp"/>
+  <Button android:id="@+id/forward10Button" android:layout_width="48dp" android:layout_height="48dp"
+   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
+   android:background="@drawable/rahmani_player_chip" android:elevation="4dp" android:text="10↷" android:textColor="#FFFFFFFF" android:textSize="15sp"/>
   <Button android:id="@+id/nextChannelButton" android:layout_width="52dp" android:layout_height="52dp"
    android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
    android:background="@drawable/rahmani_player_chip" android:elevation="4dp" android:text="▶|" android:textColor="#FFFFFFFF" android:textSize="24sp"/>
@@ -99,6 +105,12 @@
    <Button android:id="@+id/subtitleButton" android:layout_width="84dp" android:layout_height="48dp" android:layout_weight="0"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="3dp" android:backgroundTint="@null" android:background="@drawable/rahmani_player_chip"
     android:text="♫&#10;الصوت والترجمة" android:textAllCaps="false" android:textColor="#FFFFFFFF" android:textSize="10sp"/>
+   <Button android:id="@+id/speedButton" android:layout_width="84dp" android:layout_height="48dp" android:layout_weight="0"
+    android:minWidth="0dp" android:minHeight="0dp" android:padding="3dp" android:backgroundTint="@null" android:background="@drawable/rahmani_player_chip"
+    android:text="⚡&#10;1.0x" android:textAllCaps="false" android:textColor="#FFFFFFFF" android:textSize="10sp"/>
+   <Button android:id="@+id/repeatButton" android:layout_width="84dp" android:layout_height="48dp" android:layout_weight="0"
+    android:minWidth="0dp" android:minHeight="0dp" android:padding="3dp" android:backgroundTint="@null" android:background="@drawable/rahmani_player_chip"
+    android:text="↻&#10;تكرار" android:textAllCaps="false" android:textColor="#FFFFFFFF" android:textSize="10sp"/>
     </LinearLayout>
   </HorizontalScrollView>
  </LinearLayout>
