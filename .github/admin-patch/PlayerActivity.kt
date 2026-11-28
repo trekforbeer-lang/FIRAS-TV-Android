@@ -270,8 +270,10 @@ class PlayerActivity : AppCompatActivity() {
                 if (source.startsWith("http://", true) || source.startsWith("https://", true)) {
                     val connection = URL(source).openConnection() as HttpURLConnection
                     connection.connectTimeout = 7000
-                    connection.readTimeout = 7000
+                    connection.readTimeout = 10000
                     connection.instanceFollowRedirects = true
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+                    connection.setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
                     try {
                         connection.inputStream.use { input ->
                             val bytes = input.readBytes()
@@ -1102,8 +1104,8 @@ class PlayerActivity : AppCompatActivity() {
         top?.setPadding(px(12f), 0, px(12f), 0)
         resize(findViewById(R.id.channelIdentity), height = 56f)
         resize(findViewById(R.id.playerBackButton), 44f, 44f)
-        resize(channelLogo, 40f, 40f)
-        title.maxWidth = (widthDp * 0.34f * density).toInt().coerceAtLeast(px(96f))
+        resize(channelLogo, 52f, 52f)
+        title.maxWidth = (widthDp * 0.38f * density).toInt().coerceAtLeast(px(120f))
         text(title, 17f)
         listOf(R.id.lockButton to 44f, R.id.fullscreenButton to 44f,
             R.id.qualityButton to 44f).forEach { (id, w) ->
@@ -1118,13 +1120,13 @@ class PlayerActivity : AppCompatActivity() {
         text(playPause, 54f)
         text(findViewById(R.id.nextChannelButton), 25f)
         val bottom = findViewById<LinearLayout>(R.id.bottomPanel)
-        bottom?.setPadding(px(8f), px(6f), px(8f), px(6f))
+        bottom?.setPadding(px(8f), px(3f), px(8f), px(8f))
         text(findViewById(R.id.liveBadge), 12f)
         text(status, 11f)
         listOf(R.id.subtitleButton, R.id.zoomButton, R.id.channelListButton,
             R.id.retryButton, R.id.imageSettingsButton, R.id.serverButton).forEach { id ->
             val button = findViewById<Button>(id)
-            resize(button, height = 48f)
+            resize(button, height = 62f)
             text(button, if (id == R.id.subtitleButton) 10f else 11f)
             (button.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
                 it.marginEnd = 0
