@@ -105,7 +105,7 @@ class PlayerActivity : AppCompatActivity() {
     private val firstFrameTimeout = Runnable {
         val active = player
         if (!firstVideoFrameRendered && active?.playbackState == Player.STATE_READY && current != null) {
-            if (switchToSurfaceViewFallback()) return@Runnable
+            if (switchToTextureViewFallback()) return@Runnable
             showLoading(false)
             status.text = "البث متصل لكن لم تظهر صورة الفيديو • راجع سجل Decoder والترميز"
         }
@@ -137,13 +137,18 @@ class PlayerActivity : AppCompatActivity() {
         applyFullscreenSystemUi()
         texturePlayerView = findViewById(R.id.playerView)
         surfacePlayerView = findViewById(R.id.playerViewSurface)
-        playerView = texturePlayerView
-        surfacePlayerView.visibility = View.GONE
+        // Prefer Media3's native SurfaceView rendering, matching the older player
+        // implementation that filled the landscape viewport correctly.
+        playerView = surfacePlayerView
+        texturePlayerView.visibility = View.GONE
+        surfacePlayerView.visibility = View.VISIBLE
         // Initialize every view used by applyDisplayMode before calling it.
         zoom = findViewById(R.id.zoomButton)
         // Default to Fill on a fresh install; preserve the viewer's last selected mode.
         // Mode order: Fit, Zoom, Fill, 16:9, 4:3.
-        displayMode = playerPrefs.getInt("display_mode_v12", 2).coerceIn(0, 2)
+        // Start in Zoom (crop-to-fill) unless the viewer selects another mode.
+        // A new preference key resets the stale Fit selection from earlier builds.
+        displayMode = playerPrefs.getInt("display_mode_v13", 1).coerceIn(0, 2)
         applyDisplayMode()
         title = findViewById(R.id.channelTitle)
         status = findViewById(R.id.statusText)
@@ -311,11 +316,12 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun ensurePlayer(channel: DisplayChannel) {
-        if (::texturePlayerView.isInitialized && playerView !== texturePlayerView) {
+        if (::surfacePlayerView.isInitialized && playerView !== surfacePlayerView) {
             playerView.player = null
             playerView.visibility = View.GONE
-            texturePlayerView.visibility = View.VISIBLE
-            playerView = texturePlayerView
+            texturePlayerView.visibility = View.GONE
+            surfacePlayerView.visibility = View.VISIBLE
+            playerView = surfacePlayerView
         }
         surfaceFallbackAttempted = false
         playerView.player = null
@@ -665,14 +671,14 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun switchToSurfaceViewFallback(): Boolean {
-        if (surfaceFallbackAttempted || playerView !== texturePlayerView) return false
+    private fun switchToTextureViewFallback(): Boolean {
+        if (surfaceFallbackAttempted || playerView !== surfacePlayerView) return false
         val active = player ?: return false
         surfaceFallbackAttempted = true
         playerView.player = null
-        texturePlayerView.visibility = View.GONE
-        surfacePlayerView.visibility = View.VISIBLE
-        playerView = surfacePlayerView
+        surfacePlayerView.visibility = View.GONE
+        texturePlayerView.visibility = View.VISIBLE
+        playerView = texturePlayerView
         playerView.player = active
         applyDisplayMode()
         playerView.requestLayout()
@@ -930,7 +936,7 @@ class PlayerActivity : AppCompatActivity() {
             .setTitle("طريقة عرض الفيديو")
             .setSingleChoiceItems(labels, displayMode) { dialog, which ->
                 displayMode = which.coerceIn(0, 2)
-                playerPrefs.edit().putInt("display_mode_v12", displayMode).apply()
+                playerPrefs.edit().putInt("display_mode_v13", displayMode).apply()
                 applyDisplayMode()
                 playerView.post {
                     playerView.requestLayout()
