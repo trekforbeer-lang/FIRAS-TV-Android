@@ -781,27 +781,14 @@ class PlayerActivity : AppCompatActivity() {
     // texture at the source aspect ratio and exposes black side gutters.
     private fun applyTexturePinchZoom() {
         if (!::texturePlayerView.isInitialized) return
-        val texture = findVideoTextureView(texturePlayerView) ?: return
-        texture.post {
-            val parent = texture.parent as? View ?: return@post
-            val textureWidth = texture.width.toFloat()
-            val textureHeight = texture.height.toFloat()
-            val parentWidth = parent.width.toFloat()
-            val parentHeight = parent.height.toFloat()
-            if (textureWidth <= 0f || textureHeight <= 0f ||
-                parentWidth <= 0f || parentHeight <= 0f) return@post
-
-            // Media3 sizes the TextureView to the encoded video rectangle.
-            // If that rectangle itself contains pillarbox padding, RESIZE_MODE_ZOOM
-            // cannot remove it. Apply a real centered crop to the rendered texture:
-            // 1.25x removes side gutters while preserving the picture proportions.
-            // The PlayerView/content frame clips the enlarged texture at its bounds.
-            val frame = playerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: return@post
+        val frame = playerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: return
+        frame.post {
+            if (frame.width <= 0 || frame.height <= 0) return@post
             frame.pivotX = frame.width / 2f
             frame.pivotY = frame.height / 2f
             frame.scaleX = pinchZoomScale
             frame.scaleY = pinchZoomScale
-            Log.i(TAG, "Uniform zoom=$pinchZoomScale viewport=${parent.width}x${parent.height}")
+            Log.i(TAG, "Uniform zoom=$pinchZoomScale frame=${frame.width}x${frame.height}")
         }
     }
 
@@ -1037,6 +1024,24 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, !isFullscreen)
+        // Keep interactive overlays inside the physical display cutout safe area.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
+            val safe = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            fun applySafeMargins(viewId: Int, left: Int = 0, top: Int = 0, right: Int = 0, bottom: Int = 0) {
+                val view = findViewById<View>(viewId)
+                val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+                lp.leftMargin = left + safe.left
+                lp.topMargin = top + safe.top
+                lp.rightMargin = right + safe.right
+                lp.bottomMargin = bottom + safe.bottom
+                view.layoutParams = lp
+            }
+            applySafeMargins(R.id.topBar)
+            applySafeMargins(R.id.channelIdentity)
+            applySafeMargins(R.id.bottomPanel, bottom = 2)
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(window.decorView)
         androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
             if (isFullscreen) {
                 systemBarsBehavior =
