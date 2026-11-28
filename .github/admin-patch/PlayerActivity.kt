@@ -1217,7 +1217,7 @@ class PlayerActivity : AppCompatActivity() {
             .setSingleChoiceItems(labels, displayMode) { dialog, which ->
                 displayMode = which.coerceIn(0, 4)
                 pinchZoomScale = 1f
-                playerPrefs.edit().putInt("display_mode_v14", displayMode).apply()
+                playerPrefs.edit().putInt("display_mode_v15", displayMode).apply()
                 applyDisplayMode()
                 dialog.dismiss()
                 Toast.makeText(this, "وضع العرض: ${labels[displayMode]}", Toast.LENGTH_SHORT).show()
