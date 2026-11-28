@@ -210,7 +210,6 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<Button>(R.id.nextChannelButton).setOnClickListener { changeChannel(1) }
         pinchGestureDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(detector: ScaleGestureDetector): Boolean {
-                if (playerView !== texturePlayerView) return false
                 pinchZoomScale = (pinchZoomScale * detector.scaleFactor).coerceIn(1f, 4f)
                 applyTexturePinchZoom()
                 return true
