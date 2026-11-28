@@ -255,16 +255,18 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun loadChannelLogo(channel: DisplayChannel) {
+        // Show only the official logo URL supplied with this channel.
+        // Never draw initials or an invented substitute when the URL is missing or fails.
         val source = channel.logo.trim()
-        channelLogo.setImageBitmap(makeChannelLogo(channel.name))
-        channelLogo.visibility = View.VISIBLE
+        channelLogo.setImageDrawable(null)
         channelLogo.background = android.graphics.drawable.GradientDrawable().apply {
             setColor(Color.TRANSPARENT)
             cornerRadius = 6f * resources.displayMetrics.density
-            setStroke((1f * resources.displayMetrics.density).toInt(), 0x66FFFFFF)
         }
+        channelLogo.visibility = if (source.isBlank()) View.GONE else View.VISIBLE
         title.setShadowLayer(4f, 0f, 2f, Color.BLACK)
         if (source.isBlank()) return
+
         worker.execute {
             val bitmap = try {
                 if (source.startsWith("http://", true) || source.startsWith("https://", true)) {
@@ -280,40 +282,30 @@ class PlayerActivity : AppCompatActivity() {
                             BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: runCatching {
                                 val svg = SVG.getFromString(bytes.toString(Charsets.UTF_8))
                                 val picture = svg.renderToPicture()
-                                val width = picture.width.coerceAtLeast(1)
-                                val height = picture.height.coerceAtLeast(1)
-                                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
-                                    Canvas(bitmap).drawPicture(picture)
+                                Bitmap.createBitmap(
+                                    picture.width.coerceAtLeast(1),
+                                    picture.height.coerceAtLeast(1),
+                                    Bitmap.Config.ARGB_8888
+                                ).also { output ->
+                                    val canvas = Canvas(output)
+                                    picture.draw(canvas)
                                 }
                             }.getOrNull()
                         }
                     } finally {
                         connection.disconnect()
                     }
-                } else {
-                    val path = if (source.startsWith("file://", true)) Uri.parse(source).path.orEmpty() else source
-                    if (path.isNotBlank() && java.io.File(path).isFile) {
-                        val file = java.io.File(path)
-                        BitmapFactory.decodeFile(path) ?: runCatching {
-                            val svg = SVG.getFromInputStream(file.inputStream())
-                            val picture = svg.renderToPicture()
-                            val width = picture.width.coerceAtLeast(1)
-                            val height = picture.height.coerceAtLeast(1)
-                            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
-                                Canvas(bitmap).drawPicture(picture)
-                            }
-                        }.getOrNull()
-                    } else null
-                }
+                } else null
             } catch (_: Exception) { null }
+
             runOnUiThread {
-                if (!isFinishing && current?.id == channel.id) {
+                if (!isFinishing && !isDestroyed && current?.id == channel.id) {
                     if (bitmap != null) {
                         channelLogo.setImageBitmap(bitmap)
                         channelLogo.visibility = View.VISIBLE
                     } else {
-                        channelLogo.setImageBitmap(makeChannelLogo(channel.name))
-                        channelLogo.visibility = View.VISIBLE
+                        channelLogo.setImageDrawable(null)
+                        channelLogo.visibility = View.GONE
                     }
                 }
             }
