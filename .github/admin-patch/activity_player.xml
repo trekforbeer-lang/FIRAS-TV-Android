@@ -3,11 +3,11 @@
  android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000"
  android:fitsSystemWindows="false" android:clipToPadding="false" android:clipChildren="false" android:layoutDirection="locale">
  <androidx.media3.ui.PlayerView android:id="@+id/playerView" android:layout_width="match_parent" android:layout_height="match_parent"
-  android:layout_gravity="fill" android:fitsSystemWindows="false" android:background="#000000" app:surface_type="surface_view"
+  android:layout_gravity="fill" android:fitsSystemWindows="false" android:background="#000000" app:surface_type="texture_view"
   app:use_controller="false" app:show_buffering="never" app:resize_mode="fit" app:keep_content_on_player_reset="true"/>
  <androidx.media3.ui.PlayerView android:id="@+id/playerViewSurface" android:layout_width="match_parent" android:layout_height="match_parent"
   android:layout_gravity="fill" android:fitsSystemWindows="false" android:background="#000000" android:visibility="gone"
-  app:surface_type="texture_view" app:use_controller="false" app:show_buffering="never" app:resize_mode="fit" app:keep_content_on_player_reset="true"/>
+  app:surface_type="surface_view" app:use_controller="false" app:show_buffering="never" app:resize_mode="fit" app:keep_content_on_player_reset="true"/>
 
  <View android:id="@+id/playerTopScrim" android:layout_width="match_parent" android:layout_height="56dp"
   android:layout_gravity="top" android:background="@drawable/rahmani_player_top_scrim"/>
