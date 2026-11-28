@@ -716,14 +716,13 @@ class PlayerActivity : AppCompatActivity() {
             if (textureWidth <= 0f || textureHeight <= 0f ||
                 parentWidth <= 0f || parentHeight <= 0f) return@post
 
-            // Zoom mode crops to fill; Fit remains untouched. Pinch zoom can
-            // add user-controlled magnification on top of the selected mode.
-            val fillScale = if (displayMode == 1) {
-                maxOf(parentWidth / textureWidth, parentHeight / textureHeight)
-            } else {
-                1f
-            }
-            val scale = fillScale * pinchZoomScale
+            // Media3 sizes the TextureView to the encoded video rectangle.
+            // If that rectangle itself contains pillarbox padding, RESIZE_MODE_ZOOM
+            // cannot remove it. Apply a real centered crop to the rendered texture:
+            // 1.25x removes side gutters while preserving the picture proportions.
+            // The PlayerView/content frame clips the enlarged texture at its bounds.
+            val cropScale = if (displayMode == 1) 1.25f else 1f
+            val scale = cropScale * pinchZoomScale
             texture.pivotX = textureWidth / 2f
             texture.pivotY = textureHeight / 2f
             texture.scaleX = scale
