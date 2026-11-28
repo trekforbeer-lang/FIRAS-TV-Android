@@ -253,8 +253,14 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun loadChannelLogo(channel: DisplayChannel) {
         val source = channel.logo.trim()
-        channelLogo.setImageDrawable(null)
-        channelLogo.visibility = if (source.isBlank()) View.GONE else View.VISIBLE
+        channelLogo.setImageBitmap(makeChannelLogo(channel.name))
+        channelLogo.visibility = View.VISIBLE
+        channelLogo.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            cornerRadius = 6f * resources.displayMetrics.density
+            setStroke((1f * resources.displayMetrics.density).toInt(), 0x66FFFFFF)
+        }
+        title.setShadowLayer(4f, 0f, 2f, Color.BLACK)
         if (source.isBlank()) return
         worker.execute {
             val bitmap = try {
@@ -301,7 +307,8 @@ class PlayerActivity : AppCompatActivity() {
                         channelLogo.setImageBitmap(bitmap)
                         channelLogo.visibility = View.VISIBLE
                     } else {
-                        channelLogo.visibility = View.GONE
+                        channelLogo.setImageBitmap(makeChannelLogo(channel.name))
+                        channelLogo.visibility = View.VISIBLE
                     }
                 }
             }
@@ -746,10 +753,9 @@ class PlayerActivity : AppCompatActivity() {
             if (controlsLocked) {
                 controlsLocked = false
                 lockButton.text = "♙"
-                setOverlayVisible(true)
-            } else {
-                setOverlayVisible(findViewById<View>(R.id.topBar).visibility != View.VISIBLE)
             }
+            val currentlyVisible = findViewById<View>(R.id.bottomPanel).visibility == View.VISIBLE
+            setOverlayVisible(!currentlyVisible)
         }
     }
 
@@ -1064,16 +1070,17 @@ class PlayerActivity : AppCompatActivity() {
             view?.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp * scale)
         }
         val top = findViewById<LinearLayout>(R.id.topBar)
-        resize(top, height = 58f)
-        top?.setPadding(px(18f), 0, px(18f), 0)
-        resize(findViewById(R.id.playerBackButton), 38f, 46f)
-        resize(channelLogo, 38f, 38f)
-        title.maxWidth = (widthDp * 0.30f * density).toInt().coerceAtLeast(px(100f))
-        text(title, 19f)
-        listOf(R.id.lockButton to 42f, R.id.fullscreenButton to 44f,
-            R.id.pictureInPictureButton to 44f, R.id.qualityButton to 48f).forEach { (id, w) ->
-            resize(findViewById(id), w, 46f)
-            text(findViewById(id), if (id == R.id.qualityButton) 16f else 22f)
+        resize(top, height = 56f)
+        top?.setPadding(px(12f), 0, px(12f), 0)
+        resize(findViewById(R.id.channelIdentity), height = 56f)
+        resize(findViewById(R.id.playerBackButton), 44f, 44f)
+        resize(channelLogo, 40f, 40f)
+        title.maxWidth = (widthDp * 0.34f * density).toInt().coerceAtLeast(px(96f))
+        text(title, 17f)
+        listOf(R.id.lockButton to 44f, R.id.fullscreenButton to 44f,
+            R.id.qualityButton to 44f).forEach { (id, w) ->
+            resize(findViewById(id), w, 44f)
+            text(findViewById(id), if (id == R.id.qualityButton) 15f else 22f)
         }
         resize(findViewById(R.id.centerControls), height = 94f)
         resize(findViewById(R.id.previousChannelButton), 64f, 64f)
@@ -1083,24 +1090,24 @@ class PlayerActivity : AppCompatActivity() {
         text(playPause, 54f)
         text(findViewById(R.id.nextChannelButton), 25f)
         val bottom = findViewById<LinearLayout>(R.id.bottomPanel)
-        bottom?.setPadding(px(26f), px(8f), px(26f), px(14f))
+        bottom?.setPadding(px(8f), px(6f), px(8f), px(6f))
         text(findViewById(R.id.liveBadge), 12f)
         text(status, 11f)
         listOf(R.id.subtitleButton, R.id.zoomButton, R.id.channelListButton,
             R.id.retryButton, R.id.imageSettingsButton, R.id.serverButton).forEach { id ->
             val button = findViewById<Button>(id)
-            resize(button, height = 44f)
-            text(button, 15f)
+            resize(button, height = 48f)
+            text(button, if (id == R.id.subtitleButton) 10f else 11f)
             (button.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-                it.marginEnd = px(22f)
+                it.marginEnd = 0
                 button.layoutParams = it
             }
         }
-        resize(findViewById(R.id.playerTopScrim), height = 112f)
-        resize(findViewById(R.id.playerBottomScrim), height = 156f)
+        resize(findViewById(R.id.playerTopScrim), height = 56f)
+        resize(findViewById(R.id.playerBottomScrim), height = 112f)
         val panel = findViewById<View>(R.id.channelPanel)
         (panel.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-            it.bottomMargin = px(112f)
+            it.bottomMargin = px(116f)
             panel.layoutParams = it
         }
         content.requestLayout()
