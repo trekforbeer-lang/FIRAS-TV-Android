@@ -945,8 +945,21 @@ class PlayerActivity : AppCompatActivity() {
             target.pivotY = target.height / 2f
             target.scaleX = finalScale
             target.scaleY = finalScale
-            frame.clipChildren = true
-            frame.clipToPadding = true
+            // Let the scaled TextureView overflow Media3's aspect-ratio frame;
+            // the PlayerView itself is the final clipping viewport. Clipping at
+            // exo_content_frame here was cutting the zoomed image back to its
+            // original narrow bounds and leaving the side bars visible.
+            frame.clipChildren = false
+            frame.clipToPadding = false
+            fun allowOverflow(group: ViewGroup) {
+                group.clipChildren = false
+                group.clipToPadding = false
+                for (index in 0 until group.childCount) {
+                    val child = group.getChildAt(index)
+                    if (child is ViewGroup) allowOverflow(child)
+                }
+            }
+            allowOverflow(frame)
             activeView.clipChildren = true
             activeView.clipToPadding = true
             Log.i(TAG, "Surface crop viewport=${viewportWidth}x${viewportHeight}, surface=${targetWidth}x${targetHeight}, auto=${autoCoverScale}, user=${pinchZoomScale}, final=${finalScale}")
@@ -957,7 +970,11 @@ class PlayerActivity : AppCompatActivity() {
         pinchZoomScale = 1f
         if (::texturePlayerView.isInitialized) {
             listOf(texturePlayerView, surfacePlayerView).forEach { view ->
-                view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)?.apply { scaleX = 1f; scaleY = 1f }
+                view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)?.let { frame ->
+                    findVideoTextureView(frame)?.apply { scaleX = 1f; scaleY = 1f }
+                    frame.scaleX = 1f
+                    frame.scaleY = 1f
+                }
             }
         }
     }
