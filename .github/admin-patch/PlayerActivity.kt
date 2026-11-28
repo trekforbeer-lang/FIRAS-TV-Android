@@ -1143,18 +1143,24 @@ class PlayerActivity : AppCompatActivity() {
         text(playPause, 48f)
         text(findViewById(R.id.nextChannelButton), 21f)
         val bottom = findViewById<LinearLayout>(R.id.bottomPanel)
-        bottom?.setPadding(px(4f), 0, px(4f), 0)
+        bottom?.setPadding(px(8f), px(4f), px(8f), px(8f))
         text(findViewById(R.id.liveBadge), 12f)
         text(status, 11f)
         listOf(R.id.subtitleButton, R.id.zoomButton, R.id.channelListButton,
             R.id.retryButton, R.id.imageSettingsButton, R.id.serverButton).forEach { id ->
             val button = findViewById<Button>(id)
-            resize(button, height = 44f)
-            text(button, if (id == R.id.subtitleButton) 9f else 10f)
-            (button.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-                it.marginEnd = 0
+            (button.layoutParams as? LinearLayout.LayoutParams)?.let {
+                it.width = px(84f)
+                it.height = px(48f)
+                it.weight = 0f
+                it.marginEnd = px(6f)
                 button.layoutParams = it
             }
+            text(button, if (id == R.id.subtitleButton) 9f else 10f)
+            button.isAllCaps = false
+            button.gravity = Gravity.CENTER
+            button.maxLines = 2
+            button.setPadding(px(3f), 0, px(3f), 0)
         }
         resize(findViewById(R.id.playerTopScrim), height = 48f)
         resize(findViewById(R.id.playerBottomScrim), height = 58f)
