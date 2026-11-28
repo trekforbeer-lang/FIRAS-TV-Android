@@ -701,25 +701,44 @@ class PlayerActivity : AppCompatActivity() {
         return null
     }
 
-    // YouTube-style pinch zoom: scale video content inside the PlayerView viewport.
+    // Scale the actual TextureView child to the PlayerView viewport.
+    // This is a fallback for devices/streams where Media3 ZOOM leaves the
+    // texture at the source aspect ratio and exposes black side gutters.
     private fun applyTexturePinchZoom() {
         if (!::texturePlayerView.isInitialized) return
         val texture = findVideoTextureView(texturePlayerView) ?: return
         texture.post {
-            val width = texture.width.toFloat()
-            val height = texture.height.toFloat()
-            if (width <= 0f || height <= 0f) return@post
-            val matrix = Matrix()
-            matrix.setScale(pinchZoomScale, pinchZoomScale, width / 2f, height / 2f)
-            texture.setTransform(matrix)
-            Log.i(TAG, "Pinch zoom scale=$pinchZoomScale viewport=${width.toInt()}x${height.toInt()}")
+            val parent = texture.parent as? View ?: return@post
+            val textureWidth = texture.width.toFloat()
+            val textureHeight = texture.height.toFloat()
+            val parentWidth = parent.width.toFloat()
+            val parentHeight = parent.height.toFloat()
+            if (textureWidth <= 0f || textureHeight <= 0f ||
+                parentWidth <= 0f || parentHeight <= 0f) return@post
+
+            // Zoom mode crops to fill; Fit remains untouched. Pinch zoom can
+            // add user-controlled magnification on top of the selected mode.
+            val fillScale = if (displayMode == 1) {
+                maxOf(parentWidth / textureWidth, parentHeight / textureHeight)
+            } else {
+                1f
+            }
+            val scale = fillScale * pinchZoomScale
+            texture.pivotX = textureWidth / 2f
+            texture.pivotY = textureHeight / 2f
+            texture.scaleX = scale
+            texture.scaleY = scale
+            Log.i(TAG, "Texture scale=$scale texture=${texture.width}x${texture.height} viewport=${parent.width}x${parent.height}")
         }
     }
 
     private fun resetTexturePinchZoom() {
         pinchZoomScale = 1f
         if (::texturePlayerView.isInitialized) {
-            findVideoTextureView(texturePlayerView)?.setTransform(Matrix())
+            findVideoTextureView(texturePlayerView)?.let {
+                it.scaleX = 1f
+                it.scaleY = 1f
+            }
         }
     }
 
@@ -981,6 +1000,9 @@ class PlayerActivity : AppCompatActivity() {
         }
         playerView.requestLayout()
         playerView.invalidate()
+        if (playerView === texturePlayerView) {
+            playerView.post { applyTexturePinchZoom() }
+        }
     }
     private fun showDisplayModePicker() {
         // Let each viewer choose the presentation mode; persist their choice.
