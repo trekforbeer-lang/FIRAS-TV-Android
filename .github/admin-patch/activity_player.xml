@@ -21,14 +21,14 @@
  <!-- ثابتة دائماً: هوية القناة في أعلى اليمين، منفصلة عن أزرار التحكم -->
  <LinearLayout android:id="@+id/channelIdentity" android:layout_width="wrap_content" android:layout_height="56dp"
   android:layout_gravity="top|right" android:alpha="0.8" android:gravity="center_vertical" android:orientation="horizontal"
-  android:paddingStart="16dp" android:paddingEnd="16dp" android:background="@android:color/transparent">
-  <ImageView android:id="@+id/channelLogo" android:layout_width="40dp" android:layout_height="40dp"
-   android:scaleType="fitCenter" android:contentDescription="شعار القناة" android:background="#55000000"
-   android:padding="2dp"/>
+  android:paddingStart="12dp" android:paddingEnd="12dp" android:background="#99000000">
+  <ImageView android:id="@+id/channelLogo" android:layout_width="52dp" android:layout_height="52dp"
+   android:scaleType="fitCenter" android:contentDescription="شعار القناة" android:background="#99000000"
+   android:padding="3dp"/>
   <TextView android:id="@+id/channelTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-   android:layout_marginStart="9dp" android:maxWidth="220dp" android:paddingStart="10dp" android:paddingEnd="10dp"
+   android:layout_marginStart="9dp" android:maxWidth="300dp" android:paddingStart="10dp" android:paddingEnd="10dp"
    android:paddingTop="6dp" android:paddingBottom="6dp" android:background="#66000000"
-   android:text="اختر قناة" android:textColor="#FFFFFFFF" android:textStyle="bold" android:textSize="17sp"
+   android:text="اختر قناة" android:textColor="#FFFFFFFF" android:textStyle="bold" android:textSize="18sp"
    android:maxLines="1" android:ellipsize="end" android:textDirection="locale"/>
  </LinearLayout>
 
@@ -37,18 +37,18 @@
   android:layout_gravity="top|left" android:gravity="center_vertical" android:orientation="horizontal"
   android:paddingStart="16dp" android:paddingEnd="16dp">
   <Button android:id="@+id/qualityButton" android:layout_width="44dp" android:layout_height="44dp"
-   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
+   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:background="@drawable/rahmani_player_control_bg"
    android:text="HD" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="15sp"/>
   <Button android:id="@+id/fullscreenButton" android:layout_width="44dp" android:layout_height="44dp"
-   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
+   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:background="@drawable/rahmani_player_control_bg"
    android:text="⛶" android:textColor="#FFFFFF" android:textSize="24sp"/>
   <Button android:id="@+id/lockButton" android:layout_width="44dp" android:layout_height="44dp"
-   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
+   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:background="@drawable/rahmani_player_control_bg"
    android:text="♙" android:textColor="#FFFFFF" android:textSize="23sp"/>
   <Button android:id="@+id/castButton" android:layout_width="1dp" android:layout_height="1dp" android:visibility="gone"/>
   <Button android:id="@+id/pictureInPictureButton" android:layout_width="1dp" android:layout_height="1dp" android:visibility="gone"/>
   <Button android:id="@+id/playerBackButton" android:layout_width="44dp" android:layout_height="44dp"
-   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:backgroundTint="@null"
+   android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:background="@drawable/rahmani_player_control_bg"
    android:text="‹" android:textColor="#FFFFFF" android:textSize="32sp"/>
  </LinearLayout>
 
@@ -67,7 +67,7 @@
 
  <LinearLayout android:id="@+id/bottomPanel" android:layout_width="match_parent" android:layout_height="wrap_content"
   android:layout_gravity="bottom" android:orientation="vertical" android:gravity="center"
-  android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+  android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="3dp" android:paddingBottom="8dp"
   android:background="#99000000">
   <TextView android:id="@+id/liveBadge" android:layout_width="wrap_content" android:layout_height="wrap_content"
    android:layout_gravity="start" android:text="مباشر" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="12sp"
@@ -78,22 +78,22 @@
    android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
    android:gravity="center" android:orientation="horizontal">
-   <Button android:id="@+id/serverButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+   <Button android:id="@+id/serverButton" android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
     android:text="⇄&#10;المصدر" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
-   <Button android:id="@+id/imageSettingsButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+   <Button android:id="@+id/imageSettingsButton" android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
     android:text="▧&#10;الصورة" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
-   <Button android:id="@+id/retryButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+   <Button android:id="@+id/retryButton" android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
     android:text="⟳&#10;تحديث" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
-   <Button android:id="@+id/channelListButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+   <Button android:id="@+id/channelListButton" android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
     android:text="☷&#10;القنوات" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
-   <Button android:id="@+id/zoomButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+   <Button android:id="@+id/zoomButton" android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
     android:text="□&#10;Zoom" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
-   <Button android:id="@+id/subtitleButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+   <Button android:id="@+id/subtitleButton" android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
     android:text="♫&#10;الصوت والترجمة" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="10sp"/>
  </LinearLayout>
