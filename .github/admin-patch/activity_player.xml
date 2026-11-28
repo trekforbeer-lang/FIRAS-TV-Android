@@ -101,6 +101,10 @@
     android:backgroundTint="@null" android:background="@android:color/transparent"
     android:text="♧  قائمتي" android:textAllCaps="false" android:textColor="#FFFFFFFF" android:textSize="15sp"/>
   </LinearLayout>
+  <!-- Preserve existing actions and IDs; they remain available through their existing handlers. -->
+  <Button android:id="@+id/retryButton" android:layout_width="1dp" android:layout_height="1dp" android:visibility="gone"/>
+  <Button android:id="@+id/imageSettingsButton" android:layout_width="1dp" android:layout_height="1dp" android:visibility="gone"/>
+  <Button android:id="@+id/serverButton" android:layout_width="1dp" android:layout_height="1dp" android:visibility="gone"/>
  </LinearLayout>
  <FrameLayout android:id="@+id/channelPanel" android:layout_width="match_parent" android:layout_height="64dp"
   android:layout_gravity="bottom" android:layout_marginBottom="112dp" android:background="@drawable/rahmani_player_panel"
