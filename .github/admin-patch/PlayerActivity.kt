@@ -15,6 +15,8 @@ import android.view.ScaleGestureDetector
 import android.graphics.Matrix
 import android.view.ViewGroup
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import com.caverock.androidsvg.SVG
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -259,13 +261,35 @@ class PlayerActivity : AppCompatActivity() {
                     connection.readTimeout = 7000
                     connection.instanceFollowRedirects = true
                     try {
-                        connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                        connection.inputStream.use { input ->
+                            val bytes = input.readBytes()
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: runCatching {
+                                val svg = SVG.getFromString(bytes.toString(Charsets.UTF_8))
+                                val picture = svg.renderToPicture()
+                                val width = picture.width.coerceAtLeast(1)
+                                val height = picture.height.coerceAtLeast(1)
+                                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+                                    Canvas(bitmap).drawPicture(picture)
+                                }
+                            }.getOrNull()
+                        }
                     } finally {
                         connection.disconnect()
                     }
                 } else {
                     val path = if (source.startsWith("file://", true)) Uri.parse(source).path.orEmpty() else source
-                    if (path.isNotBlank() && java.io.File(path).isFile) BitmapFactory.decodeFile(path) else null
+                    if (path.isNotBlank() && java.io.File(path).isFile) {
+                        val file = java.io.File(path)
+                        BitmapFactory.decodeFile(path) ?: runCatching {
+                            val svg = SVG.getFromInputStream(file.inputStream())
+                            val picture = svg.renderToPicture()
+                            val width = picture.width.coerceAtLeast(1)
+                            val height = picture.height.coerceAtLeast(1)
+                            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+                                Canvas(bitmap).drawPicture(picture)
+                            }
+                        }.getOrNull()
+                    } else null
                 }
             } catch (_: Exception) { null }
             runOnUiThread {
