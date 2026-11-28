@@ -80,22 +80,22 @@
    android:gravity="center" android:orientation="horizontal">
    <Button android:id="@+id/serverButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
-    android:text="⇄\nالمصدر" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
+    android:text="⇄&#10;المصدر" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
    <Button android:id="@+id/imageSettingsButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
-    android:text="▧\nالصورة" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
+    android:text="▧&#10;الصورة" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
    <Button android:id="@+id/retryButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
-    android:text="⟳\nتحديث" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
+    android:text="⟳&#10;تحديث" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
    <Button android:id="@+id/channelListButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
-    android:text="☷\nالقنوات" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
+    android:text="☷&#10;القنوات" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
    <Button android:id="@+id/zoomButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
-    android:text="□\nZoom" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
+    android:text="□&#10;Zoom" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="11sp"/>
    <Button android:id="@+id/subtitleButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
     android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:backgroundTint="@null" android:background="@android:color/transparent"
-    android:text="♫\nالصوت والترجمة" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="10sp"/>
+    android:text="♫&#10;الصوت والترجمة" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="10sp"/>
  </LinearLayout>
  </LinearLayout>
 
