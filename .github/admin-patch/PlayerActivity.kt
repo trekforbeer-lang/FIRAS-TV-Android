@@ -550,8 +550,8 @@ class PlayerActivity : AppCompatActivity() {
                             if (rawRatio > 0f) 1f / rawRatio else 0f
                         } else rawRatio
                         Log.i(TAG, "Video size=${videoSize.width}x${videoSize.height}, ratio=$currentVideoAspectRatio, rotation=${videoSize.unappliedRotationDegrees}")
-                        // Re-measure the active texture/surface after the stream reports
-                        // its real dimensions; keep the requested full-frame stretch.
+                        // Recalculate the device-specific crop after the stream reports
+                        // its real display aspect ratio (including pixel aspect and rotation).
                         playerView.post { applyDisplayMode() }
                         if (exo.playbackState == Player.STATE_READY) {
                             status.text = if (currentVideoResolution.isNotEmpty()) {
@@ -1183,7 +1183,9 @@ class PlayerActivity : AppCompatActivity() {
         listOf(texturePlayerView, surfacePlayerView).forEach { view ->
             view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)?.setAspectRatio(fixedRatio)
         }
-        if (pinchZoomScale > 1f) applyTexturePinchZoom()
+        // Recalculate on every mode change, including the 1.0x automatic cover
+        // state, so switching back to FIT always removes the previous crop.
+        applyTexturePinchZoom()
 
         // Do not force exo_content_frame to 0f: Media3 must retain the
         // actual video aspect ratio so FIT and ZOOM can calculate their geometry.
