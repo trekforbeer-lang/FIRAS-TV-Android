@@ -155,7 +155,8 @@ class PlayerActivity : AppCompatActivity() {
         // Mode order: Fit, Zoom, Fill, 16:9, 4:3.
         // Start in Zoom (crop-to-fill) unless the viewer selects another mode.
         // A new preference key resets the stale Fit selection from earlier builds.
-        displayMode = playerPrefs.getInt("display_mode_v13", 1).coerceIn(0, 2)
+        // FIT is the safe default; retain the viewer's selected presentation mode.
+        displayMode = playerPrefs.getInt("display_mode_v14", 0).coerceIn(0, 4)
         applyDisplayMode()
         title = findViewById(R.id.channelTitle)
         status = findViewById(R.id.statusText)
@@ -236,11 +237,12 @@ class PlayerActivity : AppCompatActivity() {
             player?.let { p -> if (p.isPlaying) p.pause() else p.play() }
         }
         fullscreen.setOnClickListener { toggleFullscreen() }
-        zoom.setOnClickListener { showDisplayModePicker() }
+        zoom.setOnClickListener { cycleVideoZoom() }
+        zoom.setOnLongClickListener { pinchZoomScale = 1f; applyDisplayMode(); true }
         retry.setOnClickListener { hardRefreshCurrentStream(resetRecoveryAttempts = true) }
         server.setOnClickListener { nextCandidateOrRetry() }
         quality.setOnClickListener { showQualityPicker() }
-        findViewById<Button>(R.id.imageSettingsButton).setOnClickListener { showImageSettings() }
+        findViewById<Button>(R.id.imageSettingsButton).setOnClickListener { showDisplayModePicker() }
 
         val requestedId = intent.getStringExtra(EXTRA_CHANNEL_ID).orEmpty()
         val requestedUrl = intent.getStringExtra(EXTRA_URL).orEmpty().trim()
@@ -743,8 +745,13 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun installPlayerSurfaceClickListener(view: PlayerView) {
         view.setOnTouchListener { _, event ->
-            val handled = if (view === texturePlayerView) pinchGestureDetector.onTouchEvent(event) else false
+            val handled = pinchGestureDetector.onTouchEvent(event)
             handled && pinchGestureDetector.isInProgress
+        }
+        view.setOnLongClickListener {
+            val visible = findViewById<View>(R.id.bottomPanel).visibility == View.VISIBLE
+            setOverlayVisible(!visible)
+            true
         }
         view.setOnClickListener {
             if (controlsLocked) {
@@ -789,22 +796,20 @@ class PlayerActivity : AppCompatActivity() {
             // cannot remove it. Apply a real centered crop to the rendered texture:
             // 1.25x removes side gutters while preserving the picture proportions.
             // The PlayerView/content frame clips the enlarged texture at its bounds.
-            val cropScale = if (displayMode == 1) 1.25f else 1f
-            val scale = cropScale * pinchZoomScale
-            texture.pivotX = textureWidth / 2f
-            texture.pivotY = textureHeight / 2f
-            texture.scaleX = scale
-            texture.scaleY = scale
-            Log.i(TAG, "Texture scale=$scale texture=${texture.width}x${texture.height} viewport=${parent.width}x${parent.height}")
+            val frame = playerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: return@post
+            frame.pivotX = frame.width / 2f
+            frame.pivotY = frame.height / 2f
+            frame.scaleX = pinchZoomScale
+            frame.scaleY = pinchZoomScale
+            Log.i(TAG, "Uniform zoom=$pinchZoomScale viewport=${parent.width}x${parent.height}")
         }
     }
 
     private fun resetTexturePinchZoom() {
         pinchZoomScale = 1f
         if (::texturePlayerView.isInitialized) {
-            findVideoTextureView(texturePlayerView)?.let {
-                it.scaleX = 1f
-                it.scaleY = 1f
+            listOf(texturePlayerView, surfacePlayerView).forEach { view ->
+                view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)?.apply { scaleX = 1f; scaleY = 1f }
             }
         }
     }
@@ -1112,21 +1117,21 @@ class PlayerActivity : AppCompatActivity() {
         text(playPause, 54f)
         text(findViewById(R.id.nextChannelButton), 25f)
         val bottom = findViewById<LinearLayout>(R.id.bottomPanel)
-        bottom?.setPadding(px(8f), px(3f), px(8f), px(8f))
+        bottom?.setPadding(px(4f), 0, px(4f), 0)
         text(findViewById(R.id.liveBadge), 12f)
         text(status, 11f)
         listOf(R.id.subtitleButton, R.id.zoomButton, R.id.channelListButton,
             R.id.retryButton, R.id.imageSettingsButton, R.id.serverButton).forEach { id ->
             val button = findViewById<Button>(id)
-            resize(button, height = 62f)
-            text(button, if (id == R.id.subtitleButton) 10f else 11f)
+            resize(button, height = 44f)
+            text(button, if (id == R.id.subtitleButton) 9f else 10f)
             (button.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
                 it.marginEnd = 0
                 button.layoutParams = it
             }
         }
-        resize(findViewById(R.id.playerTopScrim), height = 56f)
-        resize(findViewById(R.id.playerBottomScrim), height = 112f)
+        resize(findViewById(R.id.playerTopScrim), height = 48f)
+        resize(findViewById(R.id.playerBottomScrim), height = 58f)
         val panel = findViewById<View>(R.id.channelPanel)
         (panel.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
             it.bottomMargin = px(116f)
@@ -1140,15 +1145,18 @@ class PlayerActivity : AppCompatActivity() {
         // source aspect ratio. Media3 applies the video ratio itself; forcing
         // exo_content_frame to the source ratio cancels the effect of ZOOM.
         val selectedMode = when (displayMode) {
-            0 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            0, 3, 4 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
             1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             else -> AspectRatioFrameLayout.RESIZE_MODE_FILL
         }
-
         texturePlayerView.resizeMode = selectedMode
         surfacePlayerView.resizeMode = selectedMode
         playerView.resizeMode = selectedMode
-        if (pinchZoomScale > 1f && playerView === texturePlayerView) applyTexturePinchZoom()
+        val fixedRatio = when (displayMode) { 3 -> 16f / 9f; 4 -> 4f / 3f; else -> 0f }
+        listOf(texturePlayerView, surfacePlayerView).forEach { view ->
+            view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)?.setAspectRatio(fixedRatio)
+        }
+        if (pinchZoomScale > 1f) applyTexturePinchZoom()
 
         // Do not force exo_content_frame to 0f: Media3 must retain the
         // actual video aspect ratio so FIT and ZOOM can calculate their geometry.
@@ -1158,32 +1166,30 @@ class PlayerActivity : AppCompatActivity() {
             view.requestLayout()
         }
 
-        zoom.text = when (displayMode) {
-            0 -> "Fit"
-            1 -> "Zoom"
-            else -> "Fill"
-        }
+        zoom.text = "${"%.2f".format(pinchZoomScale)}x"
         playerView.requestLayout()
         playerView.invalidate()
         if (playerView === texturePlayerView) {
             playerView.post { applyTexturePinchZoom() }
         }
     }
+    private fun cycleVideoZoom() {
+        val steps = floatArrayOf(1f, 1.25f, 1.5f)
+        val index = steps.indices.minByOrNull { kotlin.math.abs(steps[it] - pinchZoomScale) } ?: 0
+        pinchZoomScale = steps[(index + 1) % steps.size]
+        applyDisplayMode()
+        zoom.text = "${"%.2f".format(pinchZoomScale)}x"
+    }
+
     private fun showDisplayModePicker() {
-        // Let each viewer choose the presentation mode; persist their choice.
-        val labels = arrayOf("Fit — عرض الصورة كاملة", "Zoom — تكبير مع قص", "Fill — تمديد لملء الإطار")
+        val labels = arrayOf("أصلي — FIT", "ملء الشاشة — ZOOM", "تمديد — FILL", "إطار 16:9", "إطار 4:3")
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("طريقة عرض الفيديو")
             .setSingleChoiceItems(labels, displayMode) { dialog, which ->
-                displayMode = which.coerceIn(0, 2)
-                playerPrefs.edit().putInt("display_mode_v13", displayMode).apply()
+                displayMode = which.coerceIn(0, 4)
+                pinchZoomScale = 1f
+                playerPrefs.edit().putInt("display_mode_v14", displayMode).apply()
                 applyDisplayMode()
-                playerView.post {
-                    playerView.requestLayout()
-                    playerView.invalidate()
-                    playerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)
-                        ?.requestLayout()
-                }
                 dialog.dismiss()
                 Toast.makeText(this, "وضع العرض: ${labels[displayMode]}", Toast.LENGTH_SHORT).show()
             }
@@ -1257,6 +1263,7 @@ class PlayerActivity : AppCompatActivity() {
             findViewById<View>(R.id.playerTopScrim),
             findViewById<View>(R.id.playerBottomScrim),
             findViewById<View>(R.id.topBar),
+            findViewById<View>(R.id.channelIdentity),
             findViewById<View>(R.id.bottomPanel),
             centerControls
         )
