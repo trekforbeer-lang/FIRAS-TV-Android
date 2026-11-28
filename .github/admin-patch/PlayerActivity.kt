@@ -11,6 +11,9 @@ import android.net.Network
 import android.net.NetworkRequest
 import android.os.Bundle
 import android.view.TextureView
+import android.view.MotionEvent
+import android.view.GestureDetector
+import android.view.ViewConfiguration
 import android.view.ScaleGestureDetector
 import android.graphics.Matrix
 import android.view.ViewGroup
@@ -119,6 +122,12 @@ class PlayerActivity : AppCompatActivity() {
     private var displayMode = 0
     private var pinchZoomScale = 1f
     private lateinit var pinchGestureDetector: ScaleGestureDetector
+    private lateinit var playerGestureDetector: GestureDetector
+    private var gestureMode = 0
+    private var gestureLastX = 0f
+    private var gestureLastY = 0f
+    private var gestureHintTask: Runnable? = null
+    private var playbackSpeed = 1f
     private val playerPrefs by lazy { getSharedPreferences("rahmani_player_preferences", MODE_PRIVATE) }
     private var recoveryTask: Runnable? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -212,11 +221,49 @@ class PlayerActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.previousChannelButton).setOnClickListener { changeChannel(-1) }
         findViewById<Button>(R.id.nextChannelButton).setOnClickListener { changeChannel(1) }
+        findViewById<Button>(R.id.rewind10Button).setOnClickListener {
+            player?.let { active ->
+                if (active.isCurrentMediaItemSeekable) active.seekTo((active.currentPosition - 10_000L).coerceAtLeast(0L))
+                else Toast.makeText(this, "البث المباشر لا يدعم الرجوع", Toast.LENGTH_SHORT).show()
+            }
+        }
+        findViewById<Button>(R.id.forward10Button).setOnClickListener {
+            player?.let { active ->
+                if (active.isCurrentMediaItemSeekable) {
+                    val duration = active.duration.takeIf { it > 0L } ?: Long.MAX_VALUE
+                    active.seekTo((active.currentPosition + 10_000L).coerceAtMost(duration))
+                } else Toast.makeText(this, "البث المباشر لا يدعم التقديم", Toast.LENGTH_SHORT).show()
+            }
+        }
         pinchGestureDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(detector: ScaleGestureDetector): Boolean {
                 pinchZoomScale = (pinchZoomScale * detector.scaleFactor).coerceIn(1f, 4f)
                 applyTexturePinchZoom()
                 return true
+            }
+        })
+        playerGestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (controlsLocked) {
+                    controlsLocked = false
+                    lockButton.text = "♙"
+                    setOverlayVisible(true)
+                } else {
+                    val visible = findViewById<View>(R.id.bottomPanel).visibility == View.VISIBLE
+                    setOverlayVisible(!visible)
+                }
+                return true
+            }
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (!controlsLocked) {
+                    player?.let { active -> if (active.isPlaying) active.pause() else active.play() }
+                    setOverlayVisible(true)
+                }
+                return true
+            }
+            override fun onLongPress(e: MotionEvent) {
+                if (!controlsLocked) setOverlayVisible(true)
             }
         })
         installPlayerSurfaceClickListener(texturePlayerView)
@@ -246,6 +293,17 @@ class PlayerActivity : AppCompatActivity() {
         server.setOnClickListener { nextCandidateOrRetry() }
         quality.setOnClickListener { showQualityPicker() }
         findViewById<Button>(R.id.imageSettingsButton).setOnClickListener { showDisplayModePicker() }
+        findViewById<Button>(R.id.speedButton).setOnClickListener { showPlaybackSpeedPicker() }
+        findViewById<Button>(R.id.repeatButton).setOnClickListener {
+            player?.let { active ->
+                active.repeatMode = if (active.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
+                findViewById<Button>(R.id.repeatButton).text =
+                    if (active.repeatMode == Player.REPEAT_MODE_ONE) "↻\nتكرار: تشغيل" else "↻\nتكرار"
+                Toast.makeText(this,
+                    if (active.repeatMode == Player.REPEAT_MODE_ONE) "تكرار المقطع مفعّل" else "تم إيقاف التكرار",
+                    Toast.LENGTH_SHORT).show()
+            }
+        }
 
         val requestedId = intent.getStringExtra(EXTRA_CHANNEL_ID).orEmpty()
         val requestedUrl = intent.getStringExtra(EXTRA_URL).orEmpty().trim()
@@ -750,23 +808,99 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun installPlayerSurfaceClickListener(view: PlayerView) {
-        view.setOnTouchListener { _, event ->
-            val handled = pinchGestureDetector.onTouchEvent(event)
-            handled && pinchGestureDetector.isInProgress
-        }
-        view.setOnLongClickListener {
-            val visible = findViewById<View>(R.id.bottomPanel).visibility == View.VISIBLE
-            setOverlayVisible(!visible)
-            true
-        }
-        view.setOnClickListener {
-            if (controlsLocked) {
-                controlsLocked = false
-                lockButton.text = "♙"
+        view.isClickable = true
+        view.setOnTouchListener { touchedView, event ->
+            pinchGestureDetector.onTouchEvent(event)
+            playerGestureDetector.onTouchEvent(event)
+            if (pinchGestureDetector.isInProgress) {
+                gestureMode = 0
+                return@setOnTouchListener true
             }
-            val currentlyVisible = findViewById<View>(R.id.bottomPanel).visibility == View.VISIBLE
-            setOverlayVisible(!currentlyVisible)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    gestureMode = 0
+                    gestureLastX = event.x
+                    gestureLastY = event.y
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (controlsLocked) return@setOnTouchListener true
+                    val dx = event.x - gestureLastX
+                    val dy = event.y - gestureLastY
+                    val slop = ViewConfiguration.get(this).scaledTouchSlop
+                    if (gestureMode == 0 && (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop)) {
+                        gestureMode = if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) 1
+                            else if (event.x < touchedView.width / 2f) 2 else 3
+                    }
+                    when (gestureMode) {
+                        1 -> {
+                            val active = player
+                            if (active != null && active.isCurrentMediaItemSeekable) {
+                                val duration = active.duration.takeIf { it > 0L } ?: Long.MAX_VALUE
+                                active.seekTo((active.currentPosition + (dx * 220L).toLong()).coerceIn(0L, duration))
+                                showGestureHint(if (dx > 0) "تقديم" else "تأخير")
+                            } else showGestureHint("البث المباشر لا يدعم التقديم")
+                        }
+                        2 -> {
+                            val attrs = window.attributes
+                            val current = if (attrs.screenBrightness < 0f) 0.5f else attrs.screenBrightness
+                            val next = (current - dy / touchedView.height.coerceAtLeast(1)).coerceIn(0.05f, 1f)
+                            attrs.screenBrightness = next
+                            window.attributes = attrs
+                            showGestureHint("السطوع ${(next * 100).toInt()}%")
+                        }
+                        3 -> {
+                            val audio = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+                            val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                            val current = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+                            val delta = (-dy / (touchedView.height / max.toFloat()).coerceAtLeast(1f)).toInt()
+                            val next = (current + delta).coerceIn(0, max)
+                            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, next, 0)
+                            showGestureHint("الصوت ${(next * 100) / max}%")
+                        }
+                    }
+                    gestureLastX = event.x
+                    gestureLastY = event.y
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (gestureMode != 0) gestureMode = 0
+                    true
+                }
+                else -> true
+            }
         }
+    }
+
+    private fun showGestureHint(message: String) {
+        val hint = findViewById<TextView>(R.id.statusText)
+        hint.text = message
+        hint.visibility = View.VISIBLE
+        gestureHintTask?.let(handler::removeCallbacks)
+        gestureHintTask = Runnable {
+            if (player?.playbackState == Player.STATE_READY) {
+                hint.visibility = View.GONE
+                hint.text = currentVideoResolution.takeIf { it.isNotBlank() }
+                    ?.let { "RAHMANI TV • $it" } ?: "RAHMANI TV • بث مباشر"
+            }
+        }
+        handler.postDelayed(gestureHintTask!!, 850L)
+    }
+
+    private fun showPlaybackSpeedPicker() {
+        val speeds = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+        val labels = speeds.map { "${it}x" }.toTypedArray()
+        val selected = speeds.indices.minByOrNull { kotlin.math.abs(speeds[it] - playbackSpeed) } ?: 2
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("سرعة التشغيل")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                playbackSpeed = speeds[which]
+                player?.setPlaybackSpeed(playbackSpeed)
+                findViewById<Button>(R.id.speedButton).text = "⚡\n${playbackSpeed}x"
+                dialog.dismiss()
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 
     // Find Media3's TextureView without depending on its internal resource IDs,
@@ -1110,7 +1244,7 @@ class PlayerActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density.coerceAtLeast(0.1f)
         val widthDp = widthPx / density
         val heightDp = heightPx / density
-        val scale = minOf(widthDp / 900f, heightDp / 400f).coerceIn(0.72f, 1.32f)
+        val scale = minOf(widthDp / 900f, heightDp / 360f).coerceIn(0.85f, 1.15f)
         fun px(dp: Float) = (dp * scale * density).toInt().coerceAtLeast(1)
         fun resize(view: View?, width: Float? = null, height: Float? = null) {
             if (view == null) return
@@ -1136,18 +1270,23 @@ class PlayerActivity : AppCompatActivity() {
             text(findViewById(id), if (id == R.id.qualityButton) 15f else 22f)
         }
         resize(findViewById(R.id.centerControls), height = 94f)
-        resize(findViewById(R.id.previousChannelButton), 52f, 52f)
-        resize(playPause, 76f, 76f)
-        resize(findViewById(R.id.nextChannelButton), 52f, 52f)
-        text(findViewById(R.id.previousChannelButton), 21f)
-        text(playPause, 48f)
-        text(findViewById(R.id.nextChannelButton), 21f)
+        resize(findViewById(R.id.previousChannelButton), 48f, 48f)
+        resize(findViewById(R.id.rewind10Button), 48f, 48f)
+        resize(playPause, 70f, 70f)
+        resize(findViewById(R.id.forward10Button), 48f, 48f)
+        resize(findViewById(R.id.nextChannelButton), 48f, 48f)
+        text(findViewById(R.id.previousChannelButton), 19f)
+        text(findViewById(R.id.rewind10Button), 15f)
+        text(playPause, 44f)
+        text(findViewById(R.id.forward10Button), 15f)
+        text(findViewById(R.id.nextChannelButton), 19f)
         val bottom = findViewById<LinearLayout>(R.id.bottomPanel)
         bottom?.setPadding(px(8f), px(4f), px(8f), px(8f))
         text(findViewById(R.id.liveBadge), 12f)
         text(status, 11f)
         listOf(R.id.subtitleButton, R.id.zoomButton, R.id.channelListButton,
-            R.id.retryButton, R.id.imageSettingsButton, R.id.serverButton).forEach { id ->
+            R.id.retryButton, R.id.imageSettingsButton, R.id.serverButton,
+            R.id.speedButton, R.id.repeatButton).forEach { id ->
             val button = findViewById<Button>(id)
             (button.layoutParams as? LinearLayout.LayoutParams)?.let {
                 it.width = px(84f)
