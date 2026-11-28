@@ -1178,7 +1178,7 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
     private fun cycleVideoZoom() {
-        val steps = floatArrayOf(1f, 1.25f, 1.5f)
+        val steps = floatArrayOf(1f, 1.15f, 1.20f, 1.25f, 1.5f)
         val index = steps.indices.minByOrNull { kotlin.math.abs(steps[it] - pinchZoomScale) } ?: 0
         pinchZoomScale = steps[(index + 1) % steps.size]
         applyDisplayMode()
