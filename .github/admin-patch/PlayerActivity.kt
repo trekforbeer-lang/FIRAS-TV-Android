@@ -170,6 +170,9 @@ class PlayerActivity : AppCompatActivity() {
         centerControls = findViewById(R.id.centerControls)
         lockButton = findViewById(R.id.lockButton)
         channelLogo = findViewById(R.id.channelLogo)
+        title.setShadowLayer(4f, 0f, 2f, Color.BLACK)
+        findViewById<View>(R.id.channelIdentity).alpha = 0.8f
+        stylePlayerToolbarLabels()
         findViewById<Button>(R.id.playerBackButton).setOnClickListener { handleBackAction() }
         lockButton.setOnClickListener { controlsLocked = !controlsLocked; setOverlayVisible(!controlsLocked); lockButton.text = if (controlsLocked) "🔒" else "♙" }
         findViewById<Button>(R.id.castButton).setOnClickListener {
@@ -878,6 +881,31 @@ class PlayerActivity : AppCompatActivity() {
                 player?.let(::applyVideoAdjustments)
             }
             .show()
+    }
+
+    private fun stylePlayerToolbarLabels() {
+        val labels = mapOf(
+            R.id.serverButton to "⇄\nالمصدر",
+            R.id.imageSettingsButton to "▧\nالصورة",
+            R.id.retryButton to "⟳\nتحديث",
+            R.id.channelListButton to "☷\nالقنوات",
+            R.id.zoomButton to "□\nZoom",
+            R.id.subtitleButton to "♫\nالصوت والترجمة"
+        )
+        labels.forEach { (id, label) ->
+            val button = findViewById<Button>(id)
+            val styled = android.text.SpannableString(label)
+            val newline = label.indexOf('\n')
+            if (newline > 0) {
+                styled.setSpan(android.text.style.RelativeSizeSpan(1.8f), 0, newline,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                styled.setSpan(android.text.style.RelativeSizeSpan(0.9f), newline + 1, label.length,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            button.text = styled
+            button.gravity = Gravity.CENTER
+            button.isAllCaps = false
+        }
     }
 
     private fun showLoading(visible: Boolean) {
