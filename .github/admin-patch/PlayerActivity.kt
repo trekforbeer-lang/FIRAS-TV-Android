@@ -104,6 +104,8 @@ class PlayerActivity : AppCompatActivity() {
     private var resumePlaybackOnResume = false
     private var recoveryAttempts = 0
     private var currentVideoResolution = ""
+    // Encoded display aspect ratio, including pixel aspect ratio and rotation.
+    private var currentVideoAspectRatio = 0f
     private var firstVideoFrameRendered = false
     private var surfaceFallbackAttempted = false
     private val firstFrameTimeout = Runnable {
@@ -543,8 +545,11 @@ class PlayerActivity : AppCompatActivity() {
                         currentVideoResolution = if (videoSize.width > 0 && videoSize.height > 0) {
                             "${videoSize.width}×${videoSize.height}"
                         } else ""
-                        val ratio = if (videoSize.height > 0) videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height else 0f
-                        Log.i(TAG, "Video size=${videoSize.width}x${videoSize.height}, ratio=$ratio, rotation=${videoSize.unappliedRotationDegrees}")
+                        val rawRatio = if (videoSize.height > 0) videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height else 0f
+                        currentVideoAspectRatio = if (videoSize.unappliedRotationDegrees == 90 || videoSize.unappliedRotationDegrees == 270) {
+                            if (rawRatio > 0f) 1f / rawRatio else 0f
+                        } else rawRatio
+                        Log.i(TAG, "Video size=${videoSize.width}x${videoSize.height}, ratio=$currentVideoAspectRatio, rotation=${videoSize.unappliedRotationDegrees}")
                         // Re-measure the active texture/surface after the stream reports
                         // its real dimensions; keep the requested full-frame stretch.
                         playerView.post { applyDisplayMode() }
@@ -782,14 +787,29 @@ class PlayerActivity : AppCompatActivity() {
     // texture at the source aspect ratio and exposes black side gutters.
     private fun applyTexturePinchZoom() {
         if (!::texturePlayerView.isInitialized) return
-        val frame = playerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: return
+        val activeView = playerView
+        val frame = activeView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: return
         frame.post {
-            if (frame.width <= 0 || frame.height <= 0) return@post
+            val viewportWidth = activeView.width.toFloat()
+            val viewportHeight = activeView.height.toFloat()
+            if (frame.width <= 0 || frame.height <= 0 || viewportWidth <= 0f || viewportHeight <= 0f) return@post
+
+            // Derive crop from THIS device's actual player viewport and the stream's
+            // display aspect ratio. The same calculation works on narrow phones,
+            // wide phones and tablets; no fixed 1.15x assumption.
+            val viewportRatio = viewportWidth / viewportHeight
+            val sourceRatio = currentVideoAspectRatio
+            val autoCoverScale = if (displayMode == 1 && sourceRatio > 0f) {
+                maxOf(viewportRatio / sourceRatio, sourceRatio / viewportRatio).coerceIn(1f, 2.5f)
+            } else 1f
+            val finalScale = autoCoverScale * pinchZoomScale
             frame.pivotX = frame.width / 2f
             frame.pivotY = frame.height / 2f
-            frame.scaleX = pinchZoomScale
-            frame.scaleY = pinchZoomScale
-            Log.i(TAG, "Uniform zoom=$pinchZoomScale frame=${frame.width}x${frame.height}")
+            frame.scaleX = finalScale
+            frame.scaleY = finalScale
+            activeView.clipChildren = true
+            activeView.clipToPadding = true
+            Log.i(TAG, "Adaptive crop viewport=${viewportWidth}x${viewportHeight}, sourceRatio=$sourceRatio, auto=$autoCoverScale, user=$pinchZoomScale, final=$finalScale")
         }
     }
 
@@ -1151,8 +1171,9 @@ class PlayerActivity : AppCompatActivity() {
         // source aspect ratio. Media3 applies the video ratio itself; forcing
         // exo_content_frame to the source ratio cancels the effect of ZOOM.
         val selectedMode = when (displayMode) {
-            0, 3, 4 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-            1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            // FIT plus a calculated uniform frame scale gives us predictable
+            // per-device crop without relying on a hard-coded zoom percentage.
+            0, 1, 3, 4 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
             else -> AspectRatioFrameLayout.RESIZE_MODE_FILL
         }
         texturePlayerView.resizeMode = selectedMode
