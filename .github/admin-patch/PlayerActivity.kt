@@ -11,6 +11,8 @@ import android.net.Network
 import android.net.NetworkRequest
 import android.os.Bundle
 import android.view.TextureView
+import android.view.ScaleGestureDetector
+import android.graphics.Matrix
 import android.view.ViewGroup
 import android.graphics.BitmapFactory
 import android.graphics.Bitmap
@@ -111,6 +113,8 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
     private var displayMode = 0
+    private var pinchZoomScale = 1f
+    private lateinit var pinchGestureDetector: ScaleGestureDetector
     private val playerPrefs by lazy { getSharedPreferences("rahmani_player_preferences", MODE_PRIVATE) }
     private var recoveryTask: Runnable? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -193,6 +197,14 @@ class PlayerActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.previousChannelButton).setOnClickListener { changeChannel(-1) }
         findViewById<Button>(R.id.nextChannelButton).setOnClickListener { changeChannel(1) }
+        pinchGestureDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                if (playerView !== texturePlayerView) return false
+                pinchZoomScale = (pinchZoomScale * detector.scaleFactor).coerceIn(1f, 4f)
+                applyTexturePinchZoom()
+                return true
+            }
+        })
         installPlayerSurfaceClickListener(texturePlayerView)
         installPlayerSurfaceClickListener(surfacePlayerView)
 
@@ -316,6 +328,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun ensurePlayer(channel: DisplayChannel) {
+        resetTexturePinchZoom()
         if (::texturePlayerView.isInitialized && playerView !== texturePlayerView) {
             playerView.player = null
             playerView.visibility = View.GONE
@@ -660,6 +673,10 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun installPlayerSurfaceClickListener(view: PlayerView) {
+        view.setOnTouchListener { _, event ->
+            val handled = if (view === texturePlayerView) pinchGestureDetector.onTouchEvent(event) else false
+            handled && pinchGestureDetector.isInProgress
+        }
         view.setOnClickListener {
             if (controlsLocked) {
                 controlsLocked = false
@@ -668,6 +685,28 @@ class PlayerActivity : AppCompatActivity() {
             } else {
                 setOverlayVisible(findViewById<View>(R.id.topBar).visibility != View.VISIBLE)
             }
+        }
+    }
+
+    // YouTube-style pinch zoom: scale video content inside the PlayerView viewport.
+    private fun applyTexturePinchZoom() {
+        if (!::texturePlayerView.isInitialized) return
+        val texture = texturePlayerView.findViewById<TextureView>(androidx.media3.ui.R.id.exo_texture_view) ?: return
+        texture.post {
+            val width = texture.width.toFloat()
+            val height = texture.height.toFloat()
+            if (width <= 0f || height <= 0f) return@post
+            val matrix = Matrix()
+            matrix.setScale(pinchZoomScale, pinchZoomScale, width / 2f, height / 2f)
+            texture.setTransform(matrix)
+            Log.i(TAG, "Pinch zoom scale=$pinchZoomScale viewport=${width.toInt()}x${height.toInt()}")
+        }
+    }
+
+    private fun resetTexturePinchZoom() {
+        pinchZoomScale = 1f
+        if (::texturePlayerView.isInitialized) {
+            texturePlayerView.findViewById<TextureView>(androidx.media3.ui.R.id.exo_texture_view)?.setTransform(Matrix())
         }
     }
 
@@ -912,6 +951,7 @@ class PlayerActivity : AppCompatActivity() {
         texturePlayerView.resizeMode = selectedMode
         surfacePlayerView.resizeMode = selectedMode
         playerView.resizeMode = selectedMode
+        if (pinchZoomScale > 1f && playerView === texturePlayerView) applyTexturePinchZoom()
 
         // Do not force exo_content_frame to 0f: Media3 must retain the
         // actual video aspect ratio so FIT and ZOOM can calculate their geometry.
