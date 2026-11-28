@@ -172,6 +172,9 @@ class PlayerActivity : AppCompatActivity() {
         channelLogo = findViewById(R.id.channelLogo)
         findViewById<Button>(R.id.playerBackButton).setOnClickListener { handleBackAction() }
         lockButton.setOnClickListener { controlsLocked = !controlsLocked; setOverlayVisible(!controlsLocked); lockButton.text = if (controlsLocked) "🔒" else "♙" }
+        findViewById<Button>(R.id.castButton).setOnClickListener {
+            Toast.makeText(this, "البث إلى شاشة خارجية يحتاج جهاز Cast متوافقاً.", Toast.LENGTH_LONG).show()
+        }
         findViewById<Button>(R.id.pictureInPictureButton).setOnClickListener { enterPictureInPictureIfSupported() }
         findViewById<Button>(R.id.channelListButton).setOnClickListener {
             val opening = findViewById<View>(R.id.channelPanel).visibility != View.VISIBLE
