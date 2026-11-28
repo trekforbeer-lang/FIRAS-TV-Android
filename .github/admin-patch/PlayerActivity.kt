@@ -156,7 +156,9 @@ class PlayerActivity : AppCompatActivity() {
         // Start in Zoom (crop-to-fill) unless the viewer selects another mode.
         // A new preference key resets the stale Fit selection from earlier builds.
         // FIT is the safe default; retain the viewer's selected presentation mode.
-        displayMode = playerPrefs.getInt("display_mode_v14", 0).coerceIn(0, 4)
+        // Default to ZOOM to remove side pillarbox bars without stretching pixels.
+        // Users can still select FIT (original) from the image menu.
+        displayMode = playerPrefs.getInt("display_mode_v15", 1).coerceIn(0, 4)
         applyDisplayMode()
         title = findViewById(R.id.channelTitle)
         status = findViewById(R.id.statusText)
