@@ -916,9 +916,9 @@ class PlayerActivity : AppCompatActivity() {
         return null
     }
 
-    // Scale the actual TextureView child to the PlayerView viewport.
-    // This is a fallback for devices/streams where Media3 ZOOM leaves the
-    // texture at the source aspect ratio and exposes black side gutters.
+    // Crop the rendered video surface against the real full-screen PlayerView
+    // viewport. Scaling the surface (rather than the whole content frame) avoids
+    // leaving Media3's side gutters visible on devices with different dimensions.
     private fun applyTexturePinchZoom() {
         if (!::texturePlayerView.isInitialized) return
         val activeView = playerView
@@ -928,22 +928,28 @@ class PlayerActivity : AppCompatActivity() {
             val viewportHeight = activeView.height.toFloat()
             if (frame.width <= 0 || frame.height <= 0 || viewportWidth <= 0f || viewportHeight <= 0f) return@post
 
-            // Derive crop from THIS device's actual player viewport and the stream's
-            // display aspect ratio. The same calculation works on narrow phones,
-            // wide phones and tablets; no fixed 1.15x assumption.
-            val viewportRatio = viewportWidth / viewportHeight
-            val sourceRatio = currentVideoAspectRatio
-            val autoCoverScale = if (displayMode == 1 && sourceRatio > 0f) {
-                maxOf(viewportRatio / sourceRatio, sourceRatio / viewportRatio).coerceIn(1f, 2.5f)
+            val videoSurface = findVideoTextureView(frame)
+            val target = videoSurface ?: frame
+            val targetWidth = target.width.toFloat()
+            val targetHeight = target.height.toFloat()
+            if (targetWidth <= 0f || targetHeight <= 0f) return@post
+
+            // Only cover the viewport when ZOOM is selected. FIT remains untouched.
+            // Use measured surface bounds, not a guessed phone aspect ratio.
+            val autoCoverScale = if (displayMode == 1) {
+                maxOf(viewportWidth / targetWidth, viewportHeight / targetHeight).coerceAtLeast(1f)
             } else 1f
-            val finalScale = autoCoverScale * pinchZoomScale
-            frame.pivotX = frame.width / 2f
-            frame.pivotY = frame.height / 2f
-            frame.scaleX = finalScale
-            frame.scaleY = finalScale
+            val finalScale = (autoCoverScale * pinchZoomScale).coerceIn(1f, 4f)
+
+            target.pivotX = target.width / 2f
+            target.pivotY = target.height / 2f
+            target.scaleX = finalScale
+            target.scaleY = finalScale
+            frame.clipChildren = true
+            frame.clipToPadding = true
             activeView.clipChildren = true
             activeView.clipToPadding = true
-            Log.i(TAG, "Adaptive crop viewport=${viewportWidth}x${viewportHeight}, sourceRatio=$sourceRatio, auto=$autoCoverScale, user=$pinchZoomScale, final=$finalScale")
+            Log.i(TAG, "Surface crop viewport=${viewportWidth}x${viewportHeight}, surface=${targetWidth}x${targetHeight}, auto=${autoCoverScale}, user=${pinchZoomScale}, final=${finalScale}")
         }
     }
 
