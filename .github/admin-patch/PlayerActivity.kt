@@ -90,6 +90,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var quality: Button
     private lateinit var centerControls: View
     private lateinit var lockButton: Button
+    private lateinit var channelLogo: ImageView
     private var controlsLocked = false
     private var channels: List<DisplayChannel> = emptyList()
     private var current: DisplayChannel? = null
@@ -166,6 +167,7 @@ class PlayerActivity : AppCompatActivity() {
         quality = findViewById(R.id.qualityButton)
         centerControls = findViewById(R.id.centerControls)
         lockButton = findViewById(R.id.lockButton)
+        channelLogo = findViewById(R.id.channelLogo)
         findViewById<Button>(R.id.playerBackButton).setOnClickListener { handleBackAction() }
         lockButton.setOnClickListener { controlsLocked = !controlsLocked; setOverlayVisible(!controlsLocked); lockButton.text = if (controlsLocked) "🔒" else "♙" }
         findViewById<Button>(R.id.pictureInPictureButton).setOnClickListener { enterPictureInPictureIfSupported() }
@@ -241,6 +243,41 @@ class PlayerActivity : AppCompatActivity() {
             play(selected)
         } else {
             status.text = "لا توجد قناة صالحة. أضف رابط بث من لوحة الإدارة."
+        }
+    }
+
+    private fun loadChannelLogo(channel: DisplayChannel) {
+        val source = channel.logo.trim()
+        channelLogo.setImageDrawable(null)
+        channelLogo.visibility = if (source.isBlank()) View.GONE else View.VISIBLE
+        if (source.isBlank()) return
+        worker.execute {
+            val bitmap = try {
+                if (source.startsWith("http://", true) || source.startsWith("https://", true)) {
+                    val connection = URL(source).openConnection() as HttpURLConnection
+                    connection.connectTimeout = 7000
+                    connection.readTimeout = 7000
+                    connection.instanceFollowRedirects = true
+                    try {
+                        connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                    } finally {
+                        connection.disconnect()
+                    }
+                } else {
+                    val path = if (source.startsWith("file://", true)) Uri.parse(source).path.orEmpty() else source
+                    if (path.isNotBlank() && java.io.File(path).isFile) BitmapFactory.decodeFile(path) else null
+                }
+            } catch (_: Exception) { null }
+            runOnUiThread {
+                if (!isFinishing && current?.id == channel.id) {
+                    if (bitmap != null) {
+                        channelLogo.setImageBitmap(bitmap)
+                        channelLogo.visibility = View.VISIBLE
+                    } else {
+                        channelLogo.visibility = View.GONE
+                    }
+                }
+            }
         }
     }
 
@@ -573,6 +610,7 @@ class PlayerActivity : AppCompatActivity() {
         firstVideoFrameRendered = false
         handler.removeCallbacks(firstFrameTimeout)
         title.text = playbackChannel.name
+        loadChannelLogo(playbackChannel)
         ensurePlayer(playbackChannel)
 
         if (currentAdvanced == null) {
