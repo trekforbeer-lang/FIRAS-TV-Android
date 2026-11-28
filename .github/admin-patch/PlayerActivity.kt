@@ -105,7 +105,7 @@ class PlayerActivity : AppCompatActivity() {
     private val firstFrameTimeout = Runnable {
         val active = player
         if (!firstVideoFrameRendered && active?.playbackState == Player.STATE_READY && current != null) {
-            if (switchToTextureViewFallback()) return@Runnable
+            if (switchToSurfaceViewFallback()) return@Runnable
             showLoading(false)
             status.text = "البث متصل لكن لم تظهر صورة الفيديو • راجع سجل Decoder والترميز"
         }
@@ -137,11 +137,11 @@ class PlayerActivity : AppCompatActivity() {
         applyFullscreenSystemUi()
         texturePlayerView = findViewById(R.id.playerView)
         surfacePlayerView = findViewById(R.id.playerViewSurface)
-        // Prefer Media3's native SurfaceView rendering, matching the older player
-        // implementation that filled the landscape viewport correctly.
-        playerView = surfacePlayerView
-        texturePlayerView.visibility = View.GONE
-        surfacePlayerView.visibility = View.VISIBLE
+        // Keep TextureView as the primary renderer, matching the older
+        // single-PlayerView implementation. SurfaceView remains a fallback.
+        playerView = texturePlayerView
+        texturePlayerView.visibility = View.VISIBLE
+        surfacePlayerView.visibility = View.GONE
         // Initialize every view used by applyDisplayMode before calling it.
         zoom = findViewById(R.id.zoomButton)
         // Default to Fill on a fresh install; preserve the viewer's last selected mode.
@@ -316,12 +316,12 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun ensurePlayer(channel: DisplayChannel) {
-        if (::surfacePlayerView.isInitialized && playerView !== surfacePlayerView) {
+        if (::texturePlayerView.isInitialized && playerView !== texturePlayerView) {
             playerView.player = null
             playerView.visibility = View.GONE
-            texturePlayerView.visibility = View.GONE
-            surfacePlayerView.visibility = View.VISIBLE
-            playerView = surfacePlayerView
+            surfacePlayerView.visibility = View.GONE
+            texturePlayerView.visibility = View.VISIBLE
+            playerView = texturePlayerView
         }
         surfaceFallbackAttempted = false
         playerView.player = null
@@ -671,14 +671,14 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun switchToTextureViewFallback(): Boolean {
-        if (surfaceFallbackAttempted || playerView !== surfacePlayerView) return false
+    private fun switchToSurfaceViewFallback(): Boolean {
+        if (surfaceFallbackAttempted || playerView !== texturePlayerView) return false
         val active = player ?: return false
         surfaceFallbackAttempted = true
-        playerView.player = null
-        surfacePlayerView.visibility = View.GONE
-        texturePlayerView.visibility = View.VISIBLE
-        playerView = texturePlayerView
+        texturePlayerView.player = null
+        texturePlayerView.visibility = View.GONE
+        surfacePlayerView.visibility = View.VISIBLE
+        playerView = surfacePlayerView
         playerView.player = active
         applyDisplayMode()
         playerView.requestLayout()
