@@ -960,7 +960,7 @@ class PlayerActivity : AppCompatActivity() {
             allowOverflow(frame)
             activeView.clipChildren = true
             activeView.clipToPadding = true
-            Log.i(TAG, "Surface crop viewport=${viewportWidth}x${viewportHeight}, surface=${targetWidth}x${targetHeight}, auto=${autoCoverScale}, user=${pinchZoomScale}, final=${finalScale}")
+            Log.i(TAG, "Surface crop viewport=${viewportWidth}x${viewportHeight}, surface=${targetWidth}x${targetHeight}, user=${pinchZoomScale}, final=${finalScale}")
         }
     }
 
