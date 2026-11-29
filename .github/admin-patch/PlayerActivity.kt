@@ -1337,9 +1337,10 @@ class PlayerActivity : AppCompatActivity() {
         // source aspect ratio. Media3 applies the video ratio itself; forcing
         // exo_content_frame to the source ratio cancels the effect of ZOOM.
         val selectedMode = when (displayMode) {
-            // FIT plus a calculated uniform frame scale gives us predictable
-            // per-device crop without relying on a hard-coded zoom percentage.
-            0, 1, 3, 4 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            // Keep original framing in FIT and fixed-ratio modes.
+            0, 3, 4 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            // ZOOM fills the viewport without stretching; only video edges may crop.
+            1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             else -> AspectRatioFrameLayout.RESIZE_MODE_FILL
         }
         texturePlayerView.resizeMode = selectedMode
