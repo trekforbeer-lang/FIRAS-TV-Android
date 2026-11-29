@@ -934,10 +934,18 @@ class PlayerActivity : AppCompatActivity() {
             val targetHeight = target.height.toFloat()
             if (targetWidth <= 0f || targetHeight <= 0f) return@post
 
-            // Media3 ZOOM performs the aspect-ratio crop to the PlayerView viewport.
-            // Apply only the user's additional pinch/zoom factor here; combining
-            // a second calculated cover scale with ZOOM can over-scale or clip.
-            val finalScale = pinchZoomScale.coerceIn(1f, 4f)
+            // FIT measures the TextureView to the source aspect ratio, which can
+            // leave unused side/top space inside the full-screen PlayerView. In
+            // FIT only, calculate the minimum cover scale from the real measured
+            // viewport and surface dimensions. ZOOM already performs this cover
+            // measurement in Media3; FILL already stretches to the viewport.
+            val fitCoverScale = if (displayMode == 0) {
+                maxOf(viewportWidth / targetWidth, viewportHeight / targetHeight).coerceAtLeast(1f)
+            } else {
+                1f
+            }
+            // Keep user zoom independent from the automatic cover correction.
+            val finalScale = fitCoverScale * pinchZoomScale.coerceIn(1f, 4f)
 
             target.pivotX = target.width / 2f
             target.pivotY = target.height / 2f
