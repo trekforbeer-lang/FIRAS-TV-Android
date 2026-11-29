@@ -934,12 +934,10 @@ class PlayerActivity : AppCompatActivity() {
             val targetHeight = target.height.toFloat()
             if (targetWidth <= 0f || targetHeight <= 0f) return@post
 
-            // Only cover the viewport when ZOOM is selected. FIT remains untouched.
-            // Use measured surface bounds, not a guessed phone aspect ratio.
-            val autoCoverScale = if (displayMode == 1) {
-                maxOf(viewportWidth / targetWidth, viewportHeight / targetHeight).coerceAtLeast(1f)
-            } else 1f
-            val finalScale = (autoCoverScale * pinchZoomScale).coerceIn(1f, 4f)
+            // Media3 ZOOM performs the aspect-ratio crop to the PlayerView viewport.
+            // Apply only the user's additional pinch/zoom factor here; combining
+            // a second calculated cover scale with ZOOM can over-scale or clip.
+            val finalScale = pinchZoomScale.coerceIn(1f, 4f)
 
             target.pivotX = target.width / 2f
             target.pivotY = target.height / 2f
