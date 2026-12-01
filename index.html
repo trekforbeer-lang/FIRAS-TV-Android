@@ -535,6 +535,17 @@ html,body{background:var(--bg);color:#f5f7f5}
 button:focus-visible,[role=button]:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(orientation:landscape) and (max-height:500px){#plSlot{width:58%}#plSlot #pl{width:100%;height:100%;aspect-ratio:auto}#cats{flex-basis:34%}}
 
+
+/* RAHMANI TV fullscreen player: fill the available frame without cropping channel logos.
+   This intentionally stretches the picture when source and screen aspect ratios differ. */
+#ovp #pl video,
+#pl:fullscreen video,
+#pl:-webkit-full-screen video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: fill !important;
+  background: #000;
+}
 </style>
 </head>
 <body>
