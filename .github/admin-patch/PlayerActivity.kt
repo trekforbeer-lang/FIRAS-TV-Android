@@ -169,7 +169,9 @@ class PlayerActivity : AppCompatActivity() {
         // FIT is the safe default; retain the viewer's selected presentation mode.
         // Default to ZOOM to remove side pillarbox bars without stretching pixels.
         // Users can still select FIT (original) from the image menu.
-        displayMode = playerPrefs.getInt("display_mode_v16", 2).coerceIn(0, 4)
+        // Start in FILL to use the full viewport without cropping edge content; aspect may change.
+        // Mode order: Fit, Zoom, Fill, 16:9, 4:3. A fresh key avoids stale saved modes.
+        displayMode = playerPrefs.getInt("display_mode_v17", 2).coerceIn(0, 4)
         applyDisplayMode()
         title = findViewById(R.id.channelTitle)
         status = findViewById(R.id.statusText)
