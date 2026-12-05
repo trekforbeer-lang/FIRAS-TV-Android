@@ -936,23 +936,32 @@ class PlayerActivity : AppCompatActivity() {
             val targetHeight = target.height.toFloat()
             if (targetWidth <= 0f || targetHeight <= 0f) return@post
 
-            // FIT measures the TextureView to the source aspect ratio, which can
-            // leave unused side/top space inside the full-screen PlayerView. In
-            // FIT only, calculate the minimum cover scale from the real measured
-            // viewport and surface dimensions. ZOOM already performs this cover
-            // measurement in Media3; FILL already stretches to the viewport.
-            val fitCoverScale = if (displayMode == 0) {
-                maxOf(viewportWidth / targetWidth, viewportHeight / targetHeight).coerceAtLeast(1f)
+            // In FILL mode, explicitly map the TextureView to the complete
+            // PlayerView viewport on both axes. This avoids relying only on
+            // AspectRatioFrameLayout's measurement when device/source ratios differ.
+            // The channel identity is a sibling overlay, so this cannot crop its logo.
+            val userScale = pinchZoomScale.coerceIn(1f, 4f)
+            val scaleX: Float
+            val scaleY: Float
+            if (displayMode == 2) {
+                scaleX = (viewportWidth / targetWidth) * userScale
+                scaleY = (viewportHeight / targetHeight) * userScale
             } else {
-                1f
+                // FIT/ZOOM retain a uniform scale to avoid distorting the source.
+                val fitCoverScale = if (displayMode == 0) {
+                    maxOf(viewportWidth / targetWidth, viewportHeight / targetHeight).coerceAtLeast(1f)
+                } else {
+                    1f
+                }
+                val uniformScale = fitCoverScale * userScale
+                scaleX = uniformScale
+                scaleY = uniformScale
             }
-            // Keep user zoom independent from the automatic cover correction.
-            val finalScale = fitCoverScale * pinchZoomScale.coerceIn(1f, 4f)
 
             target.pivotX = target.width / 2f
             target.pivotY = target.height / 2f
-            target.scaleX = finalScale
-            target.scaleY = finalScale
+            target.scaleX = scaleX
+            target.scaleY = scaleY
             // Let the scaled TextureView overflow Media3's aspect-ratio frame;
             // the PlayerView itself is the final clipping viewport. Clipping at
             // exo_content_frame here was cutting the zoomed image back to its
